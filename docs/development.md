@@ -118,6 +118,13 @@ saved through GitHub Actions cache, with commit-specific keys and restore prefix
 ccache hashes the compiler's contents and preprocesses each architecture
 separately before reusing universal objects.
 
+Windows CI builds with Ninja and a pinned sccache, because Visual Studio projects
+ignore compiler launchers. Debug information is embedded in the objects and the
+linker writes the PDB from it, since a PDB shared by all objects cannot be cached.
+Release builds still use the Visual Studio generator without a compiler cache.
+
+Only `main` saves caches. Pull requests and tags read them.
+
 For the same configuration locally, install Ninja and ccache, then use a fresh
 build directory if the existing one uses another generator or compiler.
 `cmake --fresh` alone does not clear JUCE's nested VST3 helper build trees.

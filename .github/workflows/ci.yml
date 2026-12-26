@@ -24,8 +24,61 @@ permissions:
   contents: read
 
 jobs:
+  # Merging an up-to-date pull request gives main the files that its run just passed with, so they are not
+  # tested twice. Everything runs again when that run is over a day old (audits must be fresh) or when
+  # dependencies or workflows changed (only main writes caches that every pull request can read).
+  # The same goes when main has no recent compiler cache to offer.
+  reuse:
+    name: Look for a passed run of the same files
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Without an answer from this job, everything runs.
+    continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      verified: ${{ steps.check.outputs.verified }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          CACHE_INPUTS: '(^|/)(CMakeLists\.txt|cmake/.*|third_party/.*\.patch)$|^\.github/'
+        run: |
+          changed="$(gh api "repos/$REPO/compare/$BEFORE...$SHA" --jq '.files[].filename')"
+          if [ "$(wc -l <<<"$changed")" -ge 300 ] || grep -E "$CACHE_INPUTS" <<<"$changed"; then
+            echo "Dependencies or workflows changed; running everything."
+            exit 0
+          fi
+          caches="$(gh api "repos/$REPO/actions/caches?ref=refs/heads/main&key=compilation-" \
+            --jq "[.actions_caches[] | select(.created_at > \"$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)\")] | length")"
+          if [ "$caches" -eq 0 ]; then
+            echo "Main has no recent cache for pull requests; running everything."
+            exit 0
+          fi
+          tree="$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)"
+          since="$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)"
+          for head in $(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[].head.sha'); do
+            [ "$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)" = "$tree" ] || continue
+            run="$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&status=success" \
+              --jq "[.workflow_runs[] | select(.updated_at > \"$since\")][0].html_url // empty")"
+            if [ -n "$run" ]; then
+              echo "::notice::The same files already passed in $run"
+              echo "verified=true" >>"$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No recent pull request run passed with these files; running everything."
+
   build-and-test:
     name: ${{ matrix.os }}
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.verified != 'true' }}
     strategy:
       fail-fast: true
       matrix:
@@ -51,7 +104,11 @@ jobs:
             test_executable: StudioDuoTests.exe
             build_parallel: 4
             test_parallel: 4
-            configure_args: "-A x64"
+            configure_args: >-
+              -G Ninja
+              -DCMAKE_BUILD_TYPE=Release
+              -DCMAKE_C_COMPILER_LAUNCHER=sccache
+              -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
             vendor_args: "--disposable-windows-host"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
@@ -60,6 +117,8 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 1G
+      SCCACHE_DIR: ${{ github.workspace }}/.cache/sccache
+      SCCACHE_CACHE_SIZE: 1G
 
     steps:
       - name: Check out source
@@ -90,14 +149,46 @@ jobs:
           "STUDIO_DUO_FFMPEG_DIRECTORY=$($meters[0].DirectoryName)" >> $env:GITHUB_ENV
           & $meters[0].FullName -version
 
+      - name: Set up the Windows compiler and its cache
+        if: runner.os == 'Windows'
+        uses: ./.github/actions/windows-compiler
+
+      # Only main saves: nothing else can read a cache that a pull request or a tag saved, and it would evict main's.
       - name: Cache macOS compilation
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ccache
           key: compilation-macOS-${{ runner.arch }}-ccache-${{ github.sha }}
           restore-keys: |
             compilation-macOS-${{ runner.arch }}-ccache-
+
+      - name: Cache macOS compilation (read only)
+        if: runner.os == 'macOS' && github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/ccache
+          key: compilation-macOS-${{ runner.arch }}-ccache-${{ github.sha }}
+          restore-keys: |
+            compilation-macOS-${{ runner.arch }}-ccache-
+
+      - name: Cache Windows compilation
+        if: runner.os == 'Windows' && github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/sccache
+          key: compilation-Windows-${{ runner.arch }}-sccache-${{ github.sha }}
+          restore-keys: |
+            compilation-Windows-${{ runner.arch }}-sccache-
+
+      - name: Cache Windows compilation (read only)
+        if: runner.os == 'Windows' && github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/sccache
+          key: compilation-Windows-${{ runner.arch }}-sccache-${{ github.sha }}
+          restore-keys: |
+            compilation-Windows-${{ runner.arch }}-sccache-
 
       - name: Verify macOS compiler cache
         id: compiler-cache
@@ -106,10 +197,18 @@ jobs:
         run: ./scripts/check-macos-compiler-cache.sh
 
       - name: Cache dependencies
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/_deps
-          key: dependencies-${{ runner.os }}-${{ runner.arch }}-v3-${{ steps.compiler-cache.outputs.toolchain || 'native-x64' }}-${{ hashFiles('CMakeLists.txt', 'cmake/*.cmake', 'third_party/**/*.patch') }}
+          key: dependencies-${{ runner.os }}-${{ runner.arch }}-v3-${{ steps.compiler-cache.outputs.toolchain || 'ninja-x64' }}-${{ hashFiles('CMakeLists.txt', 'cmake/*.cmake', 'third_party/**/*.patch') }}
+
+      - name: Cache dependencies (read only)
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps
+          key: dependencies-${{ runner.os }}-${{ runner.arch }}-v3-${{ steps.compiler-cache.outputs.toolchain || 'ninja-x64' }}-${{ hashFiles('CMakeLists.txt', 'cmake/*.cmake', 'third_party/**/*.patch') }}
 
       - name: Configure
         run: >
@@ -125,6 +224,10 @@ jobs:
       - name: Report macOS compilation cache
         if: always() && runner.os == 'macOS'
         run: ccache --show-stats
+
+      - name: Report Windows compilation cache
+        if: always() && runner.os == 'Windows'
+        run: sccache --show-stats
 
       - name: Test
         run: >
@@ -306,4 +409,5 @@ jobs:
 
   cross-platform-exchange:
     needs: build-and-test
+    if: ${{ !cancelled() && needs.build-and-test.result == 'success' }}
     uses: ./.github/workflows/project-exchange.yml

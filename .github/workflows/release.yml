@@ -60,7 +60,7 @@ jobs:
         run: HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache ffmpeg
 
       - name: Cache macOS compilation
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/ccache
           key: compilation-macOS-${{ runner.arch }}-ccache-${{ github.sha }}
@@ -73,7 +73,7 @@ jobs:
         run: ./scripts/check-macos-compiler-cache.sh
 
       - name: Cache dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/_deps
           key: dependencies-${{ runner.os }}-${{ runner.arch }}-v3-${{ steps.compiler-cache.outputs.toolchain }}-${{ hashFiles('CMakeLists.txt', 'cmake/*.cmake', 'third_party/**/*.patch') }}
@@ -188,7 +188,7 @@ jobs:
           & $meters[0].FullName -version
 
       - name: Cache dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/_deps
           key: dependencies-${{ runner.os }}-${{ runner.arch }}-v3-native-x64-${{ hashFiles('CMakeLists.txt', 'cmake/*.cmake', 'third_party/**/*.patch') }}
