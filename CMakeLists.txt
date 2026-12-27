@@ -685,9 +685,10 @@ if(WIN32)
 endif()
 
 if(MSVC)
+    # The linker still writes the PDB. Compiler caches cannot store a PDB shared by all objects.
     set_property(
         TARGET StudioDuo
-        PROPERTY MSVC_DEBUG_INFORMATION_FORMAT ProgramDatabase
+        PROPERTY MSVC_DEBUG_INFORMATION_FORMAT Embedded
     )
     target_link_options(
         StudioDuo

@@ -1,0 +1,30 @@
+name: Windows compiler
+description: Puts the Visual Studio compiler and a pinned sccache on the PATH for Ninja builds
+
+runs:
+  using: composite
+  steps:
+    - name: Install sccache
+      shell: bash
+      env:
+        VERSION: 0.23.0
+        SHA256: 46af930d69ee37e5a2153813d726b77597517c77a01d0744c56e2d19a4e7bc9d
+      run: |
+        cd "$RUNNER_TEMP"
+        name="sccache-v$VERSION-x86_64-pc-windows-msvc"
+        curl -fsSL --retry 3 -o sccache.tgz "https://github.com/mozilla/sccache/releases/download/v$VERSION/$name.tar.gz"
+        echo "$SHA256  sccache.tgz" | sha256sum --check --strict
+        tar -xzf sccache.tgz
+        cygpath -w "$PWD/$name" >>"$GITHUB_PATH"
+
+    # Visual Studio projects ignore compiler launchers. Ninja uses them, but needs the compiler on the PATH.
+    - name: Use the Visual Studio compiler from the command line
+      shell: pwsh
+      run: |
+        $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+        $settings = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set"
+        if ($LASTEXITCODE -ne 0) { throw "vcvars64.bat failed with exit code $LASTEXITCODE." }
+        foreach ($setting in $settings) {
+          $name, $value = $setting -split '=', 2
+          if ($name -and [Environment]::GetEnvironmentVariable($name) -ne $value) { "$name=$value" >> $env:GITHUB_ENV }
+        }
