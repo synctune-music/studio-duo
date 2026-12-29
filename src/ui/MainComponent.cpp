@@ -3527,9 +3527,10 @@ void MainComponent::confirmProjectReplacement(std::function<void()> continuation
             .withTitle("Save the current project?")
             .withMessage("Save the current project before opening or importing another, "
                          "continue without saving, or cancel.")
-            .withButton("Save and Continue")
-            .withButton("Continue Without Saving")
-            .withButton("Cancel")
+            .withButton("Save and Continue", 1)
+            .withButton("Continue Without Saving", 2)
+            .withButton(juce::MessageBoxButtonOptions("Cancel", 0)
+                            .withRole(juce::MessageBoxButtonRole::cancel))
             .withAssociatedComponent(this),
         [safe = juce::Component::SafePointer<MainComponent>(this),
          projectId = project.id,
@@ -3608,8 +3609,9 @@ void MainComponent::beginImportStudioOne()
                 "use Studio One 6.5 Professional or later: File > Convert To > DAWproject File...\n\n"
                 "Choose the .song or .dawproject below. Unsupported native content requires "
                 "confirmation; your original files are never changed.")
-            .withButton("Choose Project...")
-            .withButton("Cancel")
+            .withButton(juce::MessageBoxButtonOptions("Choose Project...", 1).withPreferredAction())
+            .withButton(juce::MessageBoxButtonOptions("Cancel", 0)
+                            .withRole(juce::MessageBoxButtonRole::cancel))
             .withAssociatedComponent(this),
         [safe = juce::Component::SafePointer<MainComponent>(this)](int choice)
         {
@@ -3817,8 +3819,9 @@ void MainComponent::chooseExportDestination(
                     .withMessage("The selected format will write "
                                  + destination.getFullPathName()
                                  + ". Replace this file?")
-                    .withButton("Replace")
-                    .withButton("Cancel"),
+                    .withButton(juce::MessageBoxButtonOptions("Replace", 1).withPreferredAction())
+                    .withButton(juce::MessageBoxButtonOptions("Cancel", 0)
+                                    .withRole(juce::MessageBoxButtonRole::cancel)),
                 [safe, destination, exportToFile, projectId](int choice)
                 {
                     if (choice != 1 || safe == nullptr)
@@ -4021,9 +4024,10 @@ void MainComponent::importProjectTo(
                         "This song cannot be transferred completely through the native format. "
                         "Use DAWproject, import only the supported content listed below, or cancel.\n\n"
                         + result.report.toText())
-                    .withButton("Use DAWproject...")
-                    .withButton("Import Supported Content")
-                    .withButton("Cancel")
+                    .withButton("Use DAWproject...", 1)
+                    .withButton("Import Supported Content", 2)
+                    .withButton(juce::MessageBoxButtonOptions("Cancel", 0)
+                                    .withRole(juce::MessageBoxButtonRole::cancel))
                     .withAssociatedComponent(this),
                 [safe = juce::Component::SafePointer<MainComponent>(this),
                  sourceArchive, destinationPackage, projectId](int choice)
@@ -4045,9 +4049,10 @@ void MainComponent::importProjectTo(
                     .withMessage(result.result.getErrorMessage()
                                  + "\n\nThe current project and original files were not replaced. "
                                    "A Studio One DAWproject export is the recommended alternative.")
-                    .withButton("Choose DAWproject...")
-                    .withButton("View Report")
-                    .withButton("Cancel")
+                    .withButton("Choose DAWproject...", 1)
+                    .withButton("View Report", 2)
+                    .withButton(juce::MessageBoxButtonOptions("Cancel", 0)
+                                    .withRole(juce::MessageBoxButtonRole::cancel))
                     .withAssociatedComponent(this),
                 [safe = juce::Component::SafePointer<MainComponent>(this)](int choice)
                 {
@@ -4790,10 +4795,10 @@ void MainComponent::requestStartupHub()
                       "to the startup menu, return without saving, or keep working."
                     : "This project has unsaved changes. Save it before returning "
                       "to the startup menu, return without saving, or keep working.")
-            .withButton("Save and Return")
-            .withButton(
-                "Return Without Saving")
-            .withButton("Cancel")
+            .withButton("Save and Return", 1)
+            .withButton("Return Without Saving", 2)
+            .withButton(juce::MessageBoxButtonOptions("Cancel", 0)
+                            .withRole(juce::MessageBoxButtonRole::cancel))
             .withAssociatedComponent(this),
         [safe = juce::Component::SafePointer<
              MainComponent>(this)](int result)
@@ -4925,8 +4930,9 @@ void MainComponent::maybePromptForUpdate()
                     juce::MessageBoxIconType::InfoIcon)
                 .withTitle("Studio Duo update available")
                 .withMessage(message)
-                .withButton("Open Settings")
-                .withButton("Later")
+                .withButton(juce::MessageBoxButtonOptions("Open Settings", 1).withPreferredAction())
+                .withButton(juce::MessageBoxButtonOptions("Later", 0)
+                                .withRole(juce::MessageBoxButtonRole::cancel))
                 .withAssociatedComponent(this),
             [safe = juce::Component::SafePointer<MainComponent>(this)](
                 int result)
@@ -4965,9 +4971,10 @@ void MainComponent::maybePromptForUpdate()
                     + version
                     + " is downloaded and verified. Restart now to install "
                       "it, or keep working and restart later.")
-                .withButton("Restart and Update")
-                .withButton("Settings")
-                .withButton("Later")
+                .withButton("Restart and Update", 1)
+                .withButton("Settings", 2)
+                .withButton(juce::MessageBoxButtonOptions("Later", 0)
+                                .withRole(juce::MessageBoxButtonRole::cancel))
                 .withAssociatedComponent(this),
             [safe = juce::Component::SafePointer<MainComponent>(this)](
                 int result)

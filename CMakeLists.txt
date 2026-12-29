@@ -122,35 +122,35 @@ else()
     target_link_libraries(StudioDuoMp3Encoder PRIVATE m)
 endif()
 
-find_package(JUCE 9.0.3 CONFIG QUIET)
+find_package(JUCE 9.0.7 CONFIG QUIET)
 
 if(NOT TARGET juce::juce_gui_extra)
     FetchContent_Declare(
         JUCE
         GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-        GIT_TAG 9.0.3
+        GIT_TAG 9.0.7
         GIT_SHALLOW TRUE
     )
     FetchContent_MakeAvailable(JUCE)
     studio_duo_apply_dependency_patch(
         "${juce_SOURCE_DIR}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.3-private-ipc.patch"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.7-private-ipc.patch"
     )
     studio_duo_apply_dependency_patch(
         "${juce_SOURCE_DIR}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.3-framed-ipc.patch"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.7-framed-ipc.patch"
     )
     studio_duo_apply_dependency_patch(
         "${juce_SOURCE_DIR}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.3-catalog-restore.patch"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.7-catalog-restore.patch"
     )
     studio_duo_apply_dependency_patch(
         "${juce_SOURCE_DIR}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.3-wav-genre.patch"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.7-wav-genre.patch"
     )
     studio_duo_apply_dependency_patch(
         "${juce_SOURCE_DIR}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.3-ogg-copyright.patch"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/juce/9.0.7-ogg-copyright.patch"
     )
 endif()
 

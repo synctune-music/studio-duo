@@ -10,24 +10,36 @@ Tracking issue: [synctune-music/studio-duo#72](https://github.com/synctune-music
 
 ## Status
 
-Checked on 2026-12-12.
+JUCE and libsamplerate checked on 2026-12-29, LAME on 2026-12-12 with the
+trunk files rechecked on 2026-12-29.
 
 | Local patch | Upstream head checked | Fix upstream? | Submission file |
 |---|---|---|---|
-| `juce/9.0.3-catalog-restore.patch` | JUCE `develop` `be837c69` | No | `juce/upstream/develop-catalog-restore.diff` |
-| `juce/9.0.3-framed-ipc.patch` | JUCE `develop` `be837c69` | No | `juce/upstream/develop-framed-ipc.diff` |
-| `juce/9.0.3-private-ipc.patch` | JUCE `develop` `be837c69` | No | `juce/upstream/develop-private-ipc.diff` |
-| `juce/9.0.3-wav-genre.patch` | JUCE `develop` `be837c69` | No | `juce/upstream/develop-wav-genre.diff` |
-| `juce/9.0.3-ogg-copyright.patch` | JUCE `develop` `be837c69` | No | `juce/upstream/develop-ogg-copyright.diff` |
+| `juce/9.0.7-catalog-restore.patch` | JUCE `develop` `251ce1eb` | No | `juce/upstream/develop-catalog-restore.diff` |
+| `juce/9.0.7-framed-ipc.patch` | JUCE `develop` `251ce1eb` | No | `juce/upstream/develop-framed-ipc.diff` |
+| `juce/9.0.7-private-ipc.patch` | JUCE `develop` `251ce1eb` | No | `juce/upstream/develop-private-ipc.diff` |
+| `juce/9.0.7-wav-genre.patch` | JUCE `develop` `251ce1eb` | No | `juce/upstream/develop-wav-genre.diff` |
+| `juce/9.0.7-ogg-copyright.patch` | JUCE `develop` `251ce1eb` | No | `juce/upstream/develop-ogg-copyright.diff` |
 | `lame/4.0-portability.patch` (`VbrTag.c`, `VbrTag.h`) | LAME SVN trunk r7175 | Obsolete: the macro and the `toc` null check were removed by a trunk refactor | None needed |
-| `lame/4.0-portability.patch` (`machine.h`) and `lame/4.0-preset-portability.patch` | LAME SVN trunk r7175 | No | `lame/upstream/trunk-r7175-fabs-portability.diff` |
+| `lame/4.0-portability.patch` (`machine.h`) and `lame/4.0-preset-portability.patch` | LAME SVN trunk r7175 | Not needed on trunk | None needed |
 | `libsamplerate/0.2.2-cmake.patch` (version range) | libsamplerate `master` `0844c208` | No, `3.16..3.20` still has two dots | `libsamplerate/upstream/master-cmake-version-range.diff` |
 | `libsamplerate/0.2.2-cmake.patch` (MSVC runtime policy) | libsamplerate `master` `0844c208` | Yes, upstream removed the `CMP0091` block | None needed |
 
 Every submission file passes `git apply --check` on a clean checkout of the
-listed upstream revision. None has been compiled against the upstream head:
-the JUCE changes are identical to the ones built and tested here against 9.0.3
-and the surrounding upstream code is unchanged.
+listed upstream revision. The five JUCE changes were also built and exercised on
+macOS against `251ce1eb`, with and without each fix.
+
+Upstream submissions:
+
+| Fix | Upstream |
+|---|---|
+| Catalog restore | [JUCE #1865](https://github.com/juce-framework/JUCE/pull/1865), draft |
+| Framed IPC | [JUCE #1866](https://github.com/juce-framework/JUCE/pull/1866), draft |
+| WAV genre | [JUCE #1867](https://github.com/juce-framework/JUCE/pull/1867), draft |
+| Ogg copyright | [JUCE #1868](https://github.com/juce-framework/JUCE/pull/1868), draft |
+| libsamplerate version range | Existing third-party [libsamplerate #233](https://github.com/libsndfile/libsamplerate/pull/233) has the identical change; no separate submission |
+| `TMPDIR` named pipes | [JUCE #1869](https://github.com/juce-framework/JUCE/pull/1869), draft |
+| LAME `fabs` | Not needed. Trunk's `presets.c`, `lame.c` and `set_get.c` give no `fabs` warnings under clang `-Wall -Wextra` |
 
 ## Submitting
 
@@ -55,10 +67,10 @@ Submissions are made by a maintainer, not by automation.
    - **WAV genre.** Accept and write the standard RIFF `IGNR` chunk next to the
      existing `GENR` one.
    - **Ogg copyright.** Read and write the Vorbis `COPYRIGHT` comment.
-4. Propose the `TMPDIR` change on the
-   [JUCE forum](https://forum.juce.com/c/feature-requests/) first. It changes
-   where relative POSIX named pipes are created, so both ends of a connection
-   must agree on `TMPDIR`. That is a behavior change, not a bug fix.
+   - **`TMPDIR` named pipes.** Relative POSIX pipe names use `TMPDIR` when it is
+     an absolute path, and `/tmp` otherwise. Both ends of a connection must
+     agree on `TMPDIR`, so this is a behavior change. Discuss it on the
+     [JUCE forum](https://forum.juce.com/c/feature-requests/) as well.
 
 JUCE files use CRLF line endings. The `juce/upstream/*.diff` files keep them
 and are stored byte-for-byte (see `.gitattributes`). Apply them with
@@ -66,17 +78,15 @@ and are stored byte-for-byte (see `.gitattributes`). Apply them with
 
 ### LAME
 
-LAME is developed in SVN on SourceForge. Attach
-`trunk-r7175-fabs-portability.diff` to a ticket in the
-[patch tracker](https://sourceforge.net/p/lame/patches/). It makes the `fabs`
-argument promotions explicit in `EQ` and `SET_OPTION`, which removes
-integer-to-`fabs` diagnostics without changing results. Apply it from the
-`lame` directory of a trunk checkout with `patch -p1`.
+Nothing to submit. The `fabs` casts only silence `-Wdouble-promotion` on trunk,
+which is off by default. The local patches are for LAME 4.0; check whether they
+are still needed when the pin moves to a later release.
 
 ### libsamplerate
 
-Open a pull request against
-[`libsndfile/libsamplerate`](https://github.com/libsndfile/libsamplerate)
+[libsamplerate #233](https://github.com/libsndfile/libsamplerate/pull/233)
+already proposes this fix. If it is closed without merging, open a pull request
+against [`libsndfile/libsamplerate`](https://github.com/libsndfile/libsamplerate)
 `master` with `master-cmake-version-range.diff`. CMake policy ranges need three
 dots (`3.16...3.20`). With two dots the string is parsed as a plain version
 and no policy maximum is set.
@@ -92,9 +102,9 @@ Remove a `third_party/<dependency>/*.patch` file only after both are true:
 Then delete the patch, its `studio_duo_apply_dependency_patch` call, the
 matching `upstream/*.diff` file and its row above, and update
 [development.md](development.md) and the bundled LAME modification notice where
-they mention it. JUCE is pinned at 9.0.3 while upstream has tagged 9.0.7, and
-libsamplerate has no release after 0.2.2, so retiring those patches needs a pin
-bump or a commit pin.
+they mention it. JUCE 9.0.7, the pinned and latest release, contains none of
+the five fixes. libsamplerate has no release after 0.2.2, so retiring its patch
+needs a new release or a commit pin.
 
 ## Refreshing the submission files
 
