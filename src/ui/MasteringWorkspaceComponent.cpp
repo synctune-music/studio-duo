@@ -775,8 +775,9 @@ void MasteringWorkspaceComponent::beginExport(
                         .withMessage("The selected format will write "
                                      + destination.getFullPathName()
                                      + ". Replace this file and its render report?")
-                        .withButton("Replace")
-                        .withButton("Cancel"),
+                        .withButton(juce::MessageBoxButtonOptions("Replace", 1).withPreferredAction())
+                        .withButton(juce::MessageBoxButtonOptions("Cancel", 0)
+                                        .withRole(juce::MessageBoxButtonRole::cancel)),
                     [safe, destination, settings, projectId](int choice)
                     {
                         if (choice != 1 || safe == nullptr)

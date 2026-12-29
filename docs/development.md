@@ -1,6 +1,6 @@
 # Studio Duo development
 
-Studio Duo is a C++20 desktop application built with JUCE 9.0.3. The default CMake
+Studio Duo is a C++20 desktop application built with JUCE 9.0.7. The default CMake
 configuration fetches the pinned JUCE source when a compatible package is not
 already installed. It also fetches the MIT-licensed Signalsmith Stretch 1.4.0
 and Signalsmith Linear 0.6.5 headers used for pitch-preserving elastic audio,
@@ -31,7 +31,7 @@ is added, correcting its policy-version range and selecting modern MSVC runtime
 handling. The patches apply on clean sources and verify already-patched cached
 sources; a mismatched custom dependency source fails with an actionable error.
 For a customized LAME source override, retain/apply the portability fixes too.
-Source-built JUCE 9.0.3 also receives a checked private-IPC patch: relative POSIX
+Source-built JUCE 9.0.7 also receives a checked private-IPC patch: relative POSIX
 named pipes use the inherited `TMPDIR`, falling back to `/tmp` only when that
 environment setting is absent. Parent/worker probes can therefore keep their
 FIFOs in an owned private directory instead of granting vendor code writes to
@@ -50,8 +50,9 @@ implemented. The dedicated DAWproject 1.0 translation, schema-validation, ZIP,
 scene, and compatibility-report layer is also implemented without runtime
 network access.
 
-The dependency inventory was checked against upstream releases on 2026-10-10.
-JUCE 9.0.3, LAME 4.0, Signalsmith Stretch 1.4.0, Linear 0.6.5, and the
+The dependency inventory was checked against upstream releases on 2026-10-10,
+and JUCE again on 2026-12-29.
+JUCE 9.0.7, LAME 4.0, Signalsmith Stretch 1.4.0, Linear 0.6.5, and the
 clap-helpers revision `29389e43489b1af44b654ef5a7b4ee0af4bbc13b` are the updated
 pins. CLAP 1.2.10, libsamplerate 0.2.2, ARA SDK 2.3.0, DAWproject 1.0, and
 Inno Setup 7.1.0 remain the latest stable releases for their respective
