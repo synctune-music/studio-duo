@@ -21,15 +21,13 @@ trunk files rechecked on 2026-12-29.
 | `juce/9.0.7-wav-genre.patch` | JUCE `develop` `251ce1eb` | No | `juce/upstream/develop-wav-genre.diff` |
 | `juce/9.0.7-ogg-copyright.patch` | JUCE `develop` `251ce1eb` | No | `juce/upstream/develop-ogg-copyright.diff` |
 | `lame/4.0-portability.patch` (`VbrTag.c`, `VbrTag.h`) | LAME SVN trunk r7175 | Obsolete: the macro and the `toc` null check were removed by a trunk refactor | None needed |
-| `lame/4.0-portability.patch` (`machine.h`) and `lame/4.0-preset-portability.patch` | LAME SVN trunk r7175 | No | `lame/upstream/trunk-r7175-fabs-portability.diff` |
+| `lame/4.0-portability.patch` (`machine.h`) and `lame/4.0-preset-portability.patch` | LAME SVN trunk r7175 | Not needed on trunk | None needed |
 | `libsamplerate/0.2.2-cmake.patch` (version range) | libsamplerate `master` `0844c208` | No, `3.16..3.20` still has two dots | `libsamplerate/upstream/master-cmake-version-range.diff` |
 | `libsamplerate/0.2.2-cmake.patch` (MSVC runtime policy) | libsamplerate `master` `0844c208` | Yes, upstream removed the `CMP0091` block | None needed |
 
 Every submission file passes `git apply --check` on a clean checkout of the
-listed upstream revision. The four JUCE changes submitted below were also built
-and exercised on macOS against `251ce1eb`, with and without each fix. The
-`TMPDIR`, LAME and libsamplerate files have not been run against the upstream
-heads.
+listed upstream revision. The five JUCE changes were also built and exercised on
+macOS against `251ce1eb`, with and without each fix.
 
 Upstream submissions:
 
@@ -40,7 +38,8 @@ Upstream submissions:
 | WAV genre | [JUCE #1867](https://github.com/juce-framework/JUCE/pull/1867), draft |
 | Ogg copyright | [JUCE #1868](https://github.com/juce-framework/JUCE/pull/1868), draft |
 | libsamplerate version range | Existing third-party [libsamplerate #233](https://github.com/libsndfile/libsamplerate/pull/233) has the identical change; no separate submission |
-| `TMPDIR` named pipes, LAME `fabs` | Not submitted |
+| `TMPDIR` named pipes | [JUCE #1869](https://github.com/juce-framework/JUCE/pull/1869), draft |
+| LAME `fabs` | Not needed. Trunk's `presets.c`, `lame.c` and `set_get.c` give no `fabs` warnings under clang `-Wall -Wextra` |
 
 ## Submitting
 
@@ -68,10 +67,10 @@ Submissions are made by a maintainer, not by automation.
    - **WAV genre.** Accept and write the standard RIFF `IGNR` chunk next to the
      existing `GENR` one.
    - **Ogg copyright.** Read and write the Vorbis `COPYRIGHT` comment.
-4. Propose the `TMPDIR` change on the
-   [JUCE forum](https://forum.juce.com/c/feature-requests/) first. It changes
-   where relative POSIX named pipes are created, so both ends of a connection
-   must agree on `TMPDIR`. That is a behavior change, not a bug fix.
+   - **`TMPDIR` named pipes.** Relative POSIX pipe names use `TMPDIR` when it is
+     an absolute path, and `/tmp` otherwise. Both ends of a connection must
+     agree on `TMPDIR`, so this is a behavior change. Discuss it on the
+     [JUCE forum](https://forum.juce.com/c/feature-requests/) as well.
 
 JUCE files use CRLF line endings. The `juce/upstream/*.diff` files keep them
 and are stored byte-for-byte (see `.gitattributes`). Apply them with
@@ -79,12 +78,9 @@ and are stored byte-for-byte (see `.gitattributes`). Apply them with
 
 ### LAME
 
-LAME is developed in SVN on SourceForge. Attach
-`trunk-r7175-fabs-portability.diff` to a ticket in the
-[patch tracker](https://sourceforge.net/p/lame/patches/). It makes the `fabs`
-argument promotions explicit in `EQ` and `SET_OPTION`, which removes
-integer-to-`fabs` diagnostics without changing results. Apply it from the
-`lame` directory of a trunk checkout with `patch -p1`.
+Nothing to submit. The `fabs` casts only silence `-Wdouble-promotion` on trunk,
+which is off by default. The local patches are for LAME 4.0; check whether they
+are still needed when the pin moves to a later release.
 
 ### libsamplerate
 

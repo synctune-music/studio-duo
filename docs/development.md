@@ -33,7 +33,7 @@ sources; a mismatched custom dependency source fails with an actionable error.
 For a customized LAME source override, retain/apply the portability fixes too.
 Source-built JUCE 9.0.7 also receives a checked private-IPC patch: relative POSIX
 named pipes use the inherited `TMPDIR`, falling back to `/tmp` only when that
-environment setting is absent. Parent/worker probes can therefore keep their
+environment setting is absent or not an absolute path. Parent/worker probes can therefore keep their
 FIFOs in an owned private directory instead of granting vendor code writes to
 global `/tmp` pipe patterns. A checked catalog-restore patch also replaces
 quadratic per-descriptor insertion with indexed bulk restoration, retaining JUCE's
