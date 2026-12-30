@@ -40,8 +40,9 @@ The script fast-forwards the local checkout to the latest `origin/main`, runs a
 release build and the complete test suite, creates any required version commit
 and the annotated tag, then pushes both atomically. The version-file whitespace
 check bypasses Git's configured pager, so no `q` or `:q` is needed to continue.
-If branch protection rejects direct release commits, a repository administrator
-must grant the release maintainer the required bypass before running it.
+`main` only accepts pull requests, so merge a pull request that sets `VERSION`
+to the new version first. Then run the script with that same version: it makes no
+commit and pushes only the tag.
 
 ## Mint a release
 
