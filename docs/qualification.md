@@ -198,6 +198,10 @@ The evidence checker enforces them for every 48/96 kHz and supported buffer pair
 | Late viewport interaction | At most 50 ms |
 | Deterministic, latency-aligned null | Maximum absolute sample error at most `1e-5` |
 
+The viewport gate applies to `maximumViewportMilliseconds`, measured after the
+first paint. The first paint includes one-time setup and is reported separately as
+`firstViewportMilliseconds`.
+
 For each pair, retain the actual callback/driver counter trace and CPU sampling
 procedure, media sizes/clip/insert/automation counts, initial and repeated open,
 save, graph/edit, take/portable-memory observations, and disk throughput from a
